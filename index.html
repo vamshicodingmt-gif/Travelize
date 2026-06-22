@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Needawebsite - Marketplace</title>
+    <!-- Dependencies via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .theme-white { --bg: #ffffff; --text: #0f172a; --secondary: #f8fafc; --border: #e2e8f0; --card: #ffffff; }
+        .theme-black { --bg: #020617; --text: #f8fafc; --secondary: #1e293b; --border: #334155; --card: #0f172a; }
+        .theme-yellow { --bg: #fefce8; --text: #1e293b; --secondary: #fef08a; --border: #facc15; --card: #fffbeb; }
+
+        .bg-custom { background-color: var(--bg); }
+        .text-custom { color: var(--text); }
+        .border-custom { border-color: var(--border); }
+        .bg-secondary-custom { background-color: var(--secondary); }
+        .bg-card-custom { background-color: var(--card); }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="theme-white bg-custom text-custom">
+    <div id="root">
+        <div class="min-h-screen flex items-center justify-center bg-white">
+            <div class="text-center">
+                <div class="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p class="text-slate-500 font-medium">Initializing Marketplace...</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // Configuration - Replace with your own if needed
+        const supabaseUrl = 'https://dmgfevthyboxukxkwqwi.supabase.co';
+        const supabaseKey = 'sb_publishable_czsbxusA8a26-W2qwhK5KA_pMTaJO2l';
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        const App = () => {
+            const [theme, setTheme] = useState('white');
+            const [view, setView] = useState('landing');
+            const [portfolios, setPortfolios] = useState([]);
+            const [loading, setLoading] = useState(false);
+            const [filterCategory, setFilterCategory] = useState('All');
+            const [maxPrice, setMaxPrice] = useState(10000);
+
+            useEffect(() => {
+                document.body.className = `theme-${theme} bg-custom text-custom`;
+            }, [theme]);
+
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [view, portfolios]);
+
+            const fetchPortfolios = async () => {
+                setLoading(true);
+                const { data, error } = await supabase
+                    .from('portfolios')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (data) setPortfolios(data);
+                setLoading(false);
+            };
+
+            useEffect(() => {
+                if (view === 'business') fetchPortfolios();
+            }, [view]);
+
+            const filteredPortfolios = useMemo(() => {
+                return portfolios.filter(p =>
+                    (filterCategory === 'All' || p.category === filterCategory) &&
+                    p.price <= maxPrice
+                );
+            }, [portfolios, filterCategory, maxPrice]);
+
+            const Nav = () => (
+                <nav className="sticky top-0 z-50 bg-custom/80 backdrop-blur-md border-b border-custom px-6 py-4 flex justify-between items-center">
+                    <div
+                        className="text-2xl font-extrabold tracking-tighter cursor-pointer flex items-center gap-2"
+                        onClick={() => setView('landing')}
+                    >
+                        <span className="bg-blue-600 text-white w-8 h-8 flex items-center justify-center rounded-lg text-lg">N</span>
+                        NEEDAWEBSITE
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <button
+                            onClick={() => setTheme('white')}
+                            className={`w-6 h-6 rounded-full bg-white border ${theme === 'white' ? 'ring-2 ring-blue-500 ring-offset-2' : 'border-slate-300'}`}
+                        ></button>
+                        <button
+                            onClick={() => setTheme('black')}
+                            className={`w-6 h-6 rounded-full bg-slate-900 border ${theme === 'black' ? 'ring-2 ring-blue-500 ring-offset-2' : 'border-slate-700'}`}
+                        ></button>
+                        <button
+                            onClick={() => setTheme('yellow')}
+                            className={`w-6 h-6 rounded-full bg-yellow-200 border ${theme === 'yellow' ? 'ring-2 ring-blue-500 ring-offset-2' : 'border-yellow-400'}`}
+                        ></button>
+                    </div>
+                </nav>
+            );
+
+            if (view === 'landing') {
+                return (
+                    <div className="min-h-screen flex flex-col">
+                        <Nav />
+                        <main className="flex-1 flex flex-col items-center justify-center p-6 text-center max-w-5xl mx-auto">
+                            <div className="inline-block px-4 py-1.5 mb-6 text-sm font-bold tracking-widest text-blue-600 uppercase bg-blue-50 rounded-full">
+                                #1 Web Development Marketplace
+                            </div>
+                            <h1 className="text-5xl md:text-7xl font-extrabold mb-8 leading-[1.1] tracking-tight">
+                                Your business needs a <span className="text-blue-600">website.</span>
+                            </h1>
+                            <p className="text-xl opacity-70 mb-12 max-w-2xl leading-relaxed">
+                                Connect directly with developers. No middlemen, no signups, just results. Browse portfolios or showcase your own skills today.
+                            </p>
+                            <div className="flex flex-col sm:flex-row gap-6 w-full sm:w-auto">
+                                <button
+                                    onClick={() => setView('business')}
+                                    className="btn-primary text-lg px-10 py-5 flex items-center justify-center gap-2"
+                                >
+                                    I Need a Website <i data-lucide="arrow-right" className="w-5 h-5"></i>
+                                </button>
+                                <button
+                                    onClick={() => setView('freelancer')}
+                                    className="bg-secondary-custom text-custom border border-custom px-10 py-5 rounded-xl font-bold text-lg hover:opacity-80 transition flex items-center justify-center gap-2"
+                                >
+                                    Join as Freelancer <i data-lucide="user-plus" className="w-5 h-5"></i>
+                                </button>
+                            </div>
+
+                            <div className="mt-24 grid grid-cols-2 md:grid-cols-4 gap-8 opacity-40 grayscale">
+                                <div className="font-black text-2xl">WEBFLOW</div>
+                                <div className="font-black text-2xl">FRAMER</div>
+                                <div className="font-black text-2xl">SHOPIFY</div>
+                                <div className="font-black text-2xl">REACT</div>
+                            </div>
+                        </main>
+                    </div>
+                );
+            }
+
+            if (view === 'freelancer') {
+                return (
+                    <div className="min-h-screen pb-24">
+                        <Nav />
+                        <div className="max-w-2xl mx-auto py-16 px-6">
+                            <button onClick={() => setView('landing')} className="mb-8 flex items-center gap-2 font-bold text-blue-600 hover:underline">
+                                <i data-lucide="arrow-left" className="w-4 h-4"></i> Back to Home
+                            </button>
+                            <div className="bg-card-custom p-8 rounded-3xl border border-custom shadow-xl">
+                                <h2 className="text-4xl font-extrabold mb-2">Build Your Presence</h2>
+                                <p className="opacity-60 mb-10 text-lg">Share your best work and start getting direct inquiries.</p>
+
+                                <form className="space-y-6" onSubmit={async (e) => {
+                                    e.preventDefault();
+                                    const form = e.target;
+                                    const submitBtn = form.querySelector('button[type="submit"]');
+                                    submitBtn.disabled = true;
+                                    submitBtn.textContent = "Publishing...";
+
+                                    const formData = {
+                                        phone_number: form.phone.value,
+                                        price: parseFloat(form.price.value) || 0,
+                                        category: form.category.value,
+                                        title: form.title.value,
+                                        description: form.desc.value,
+                                    };
+
+                                    if (!formData.phone_number) {
+                                        alert("Phone number is required!");
+                                        submitBtn.disabled = false;
+                                        submitBtn.textContent = "Publish Portfolio";
+                                        return;
+                                    }
+
+                                    const file = form.file.files[0];
+                                    let imageUrl = '';
+
+                                    if (file) {
+                                        const fileExt = file.name.split('.').pop();
+                                        const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+                                        const { data, error: uploadError } = await supabase.storage.from('portfolios').upload(fileName, file);
+                                        if (data) {
+                                            const { data: { publicUrl } } = supabase.storage.from('portfolios').getPublicUrl(fileName);
+                                            imageUrl = publicUrl;
+                                        } else if (uploadError) {
+                                            console.error("Upload error:", uploadError);
+                                        }
+                                    }
+
+                                    const { error } = await supabase.from('portfolios').insert([{ ...formData, image_url: imageUrl }]);
+
+                                    if (!error) {
+                                        alert("Portfolio Successfully Published!");
+                                        setView('landing');
+                                    } else {
+                                        alert("Error: " + error.message);
+                                        submitBtn.disabled = false;
+                                        submitBtn.textContent = "Publish Portfolio";
+                                    }
+                                }}>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                        <div className="space-y-2">
+                                            <label className="block text-sm font-bold uppercase tracking-wider opacity-60">Compulsory Phone*</label>
+                                            <input name="phone" required className="w-full bg-secondary-custom p-4 rounded-xl border border-custom focus:ring-2 focus:ring-blue-500 outline-none transition" placeholder="+1 (555) 000-0000" />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="block text-sm font-bold uppercase tracking-wider opacity-60">Base Price ($)</label>
+                                            <input name="price" type="number" required className="w-full bg-secondary-custom p-4 rounded-xl border border-custom focus:ring-2 focus:ring-blue-500 outline-none transition" placeholder="499" />
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-bold uppercase tracking-wider opacity-60">Project Category</label>
+                                        <select name="category" className="w-full bg-secondary-custom p-4 rounded-xl border border-custom focus:ring-2 focus:ring-blue-500 outline-none appearance-none cursor-pointer">
+                                            <option>Business</option>
+                                            <option>E-commerce</option>
+                                            <option>Portfolio</option>
+                                            <option>Landing Page</option>
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-bold uppercase tracking-wider opacity-60">Project Title</label>
+                                        <input name="title" required className="w-full bg-secondary-custom p-4 rounded-xl border border-custom focus:ring-2 focus:ring-blue-500 outline-none transition" placeholder="Ex: Premium Real Estate Portal" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-bold uppercase tracking-wider opacity-60">Detailed Description</label>
+                                        <textarea name="desc" required className="w-full bg-secondary-custom p-4 rounded-xl border border-custom focus:ring-2 focus:ring-blue-500 outline-none transition h-32 resize-none" placeholder="What technologies did you use? What problem did you solve?"></textarea>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-bold uppercase tracking-wider opacity-60">Showcase Image</label>
+                                        <div className="relative group">
+                                            <input name="file" type="file" accept="image/*" className="w-full text-sm p-4 bg-secondary-custom rounded-xl border border-dashed border-custom cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700" />
+                                        </div>
+                                    </div>
+                                    <button type="submit" className="w-full btn-primary py-5 text-xl shadow-lg">
+                                        Publish Portfolio
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (view === 'business') {
+                return (
+                    <div className="min-h-screen pb-24">
+                        <Nav />
+                        <div className="max-w-7xl mx-auto py-16 px-6">
+                            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-16 gap-8">
+                                <div className="max-w-2xl">
+                                    <button onClick={() => setView('landing')} className="mb-6 flex items-center gap-2 font-bold text-blue-600 hover:underline">
+                                        <i data-lucide="arrow-left" className="w-4 h-4"></i> Back
+                                    </button>
+                                    <h2 className="text-6xl font-extrabold tracking-tight mb-4">Discover Talent</h2>
+                                    <p className="text-lg opacity-60 leading-relaxed">Filter through our hand-picked developers by their real-world work and budget. No hidden fees.</p>
+                                </div>
+                                <div className="flex flex-col sm:flex-row gap-6 w-full lg:w-auto bg-card-custom p-6 rounded-3xl border border-custom shadow-lg">
+                                    <div className="flex-1 sm:w-64">
+                                        <label className="block text-xs font-black uppercase tracking-[0.2em] mb-3 opacity-40">Category</label>
+                                        <select
+                                            className="w-full bg-secondary-custom p-4 rounded-xl border border-custom outline-none font-bold text-sm"
+                                            onChange={e => setFilterCategory(e.target.value)}
+                                            value={filterCategory}
+                                        >
+                                            <option>All</option>
+                                            <option>Business</option>
+                                            <option>E-commerce</option>
+                                            <option>Portfolio</option>
+                                            <option>Landing Page</option>
+                                        </select>
+                                    </div>
+                                    <div className="flex-1 sm:w-64">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <label className="text-xs font-black uppercase tracking-[0.2em] opacity-40">Max Budget</label>
+                                            <span className="text-blue-600 font-extrabold">${maxPrice.toLocaleString()}</span>
+                                        </div>
+                                        <input
+                                            type="range" min="0" max="15000" step="500" value={maxPrice}
+                                            className="w-full h-2 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                                            onChange={e => setMaxPrice(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {loading ? (
+                                <div className="text-center py-48">
+                                    <div className="animate-spin inline-block w-16 h-16 border-[6px] border-blue-600 border-t-transparent rounded-full mb-4"></div>
+                                    <p className="font-bold opacity-40">Fetching active developers...</p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-10">
+                                    {filteredPortfolios.length === 0 && (
+                                        <div className="col-span-full py-32 text-center bg-secondary-custom rounded-3xl border border-custom">
+                                            <i data-lucide="search-x" className="w-16 h-16 mx-auto mb-6 opacity-20"></i>
+                                            <p className="text-3xl font-bold opacity-30 italic">No matches found for your criteria.</p>
+                                            <button onClick={() => {setFilterCategory('All'); setMaxPrice(10000);}} className="mt-6 text-blue-600 font-bold hover:underline">Clear Filters</button>
+                                        </div>
+                                    )}
+                                    {filteredPortfolios.map(p => (
+                                        <div key={p.id} className="bg-card-custom rounded-[2.5rem] p-8 border border-custom card-hover group relative overflow-hidden">
+                                            <div className="h-64 bg-slate-100 rounded-3xl mb-8 overflow-hidden relative">
+                                                {p.image_url ? (
+                                                    <img src={p.image_url} className="w-full h-full object-cover group-hover:scale-110 transition duration-1000" alt={p.title} />
+                                                ) : (
+                                                    <div className="w-full h-full flex items-center justify-center opacity-10">
+                                                        <i data-lucide="image" className="w-20 h-20"></i>
+                                                    </div>
+                                                )}
+                                                <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest text-slate-900 border border-slate-200">
+                                                    {p.category}
+                                                </div>
+                                            </div>
+                                            <div className="flex justify-between items-start mb-4">
+                                                <h3 className="text-3xl font-extrabold tracking-tight leading-none truncate pr-4">{p.title || "Elite Development"}</h3>
+                                                <div className="text-right">
+                                                    <div className="text-xs font-black uppercase opacity-30 tracking-widest leading-none mb-1">STARTS AT</div>
+                                                    <div className="text-blue-600 font-black text-3xl leading-none">${p.price}</div>
+                                                </div>
+                                            </div>
+                                            <p className="opacity-60 mb-8 line-clamp-3 text-base leading-relaxed h-[4.5rem]">
+                                                {p.description || "Transforming complex business requirements into elegant, high-performance web solutions."}
+                                            </p>
+                                            <button
+                                                onClick={() => {
+                                                    const modal = document.createElement('div');
+                                                    modal.className = "fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-sm";
+                                                    modal.innerHTML = `
+                                                        <div class="bg-white p-10 rounded-[3rem] max-w-md w-full text-center shadow-2xl animate-in zoom-in duration-300">
+                                                            <div class="w-20 h-20 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-8">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                                                            </div>
+                                                            <h3 class="text-3xl font-black mb-2 text-slate-900">Direct Contact</h3>
+                                                            <p class="mb-8 opacity-60 font-medium">Reach out to the developer directly to discuss your project details.</p>
+                                                            <div class="bg-slate-50 p-6 rounded-2xl text-4xl font-black text-blue-600 mb-10 tracking-tight">
+                                                                ${p.phone_number}
+                                                            </div>
+                                                            <button id="close-modal" class="w-full bg-slate-900 text-white py-5 rounded-2xl font-black text-xl hover:bg-slate-800 transition">
+                                                                CLOSE
+                                                            </button>
+                                                        </div>
+                                                    `;
+                                                    document.body.appendChild(modal);
+                                                    document.getElementById('close-modal').onclick = () => document.body.removeChild(modal);
+                                                }}
+                                                className="w-full bg-slate-900 text-white py-4 rounded-2xl font-black text-lg hover:bg-blue-600 transition-all duration-300 shadow-xl shadow-slate-200"
+                                            >
+                                                PICK DEVELOPER
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
